@@ -6,18 +6,9 @@ import {
   validatePullRequestPolicy,
   WOCS_LABEL,
 } from '../.github/scripts/pr-policy.mjs';
-import {
-  parseAndValidateLabelsYaml,
-  syncLabels,
-} from '../.github/scripts/labels-sync.mjs';
+import { parseAndValidateLabelsYaml, syncLabels } from '../.github/scripts/labels-sync.mjs';
 
-function createPrMock({
-  issues = new Map(),
-  comments = [],
-}: {
-  issues?: Map<number, any>;
-  comments?: any[];
-}) {
+function createPrMock({ issues = new Map(), comments = [] }: { issues?: Map<number, any>; comments?: any[] }) {
   const createdComments: string[] = [];
   const updatedComments: string[] = [];
 
@@ -81,7 +72,10 @@ describe('Phase 4 PR Policy & Label Sync', () => {
 
   it('posts advisory failure when PR lacks link, links unapproved/closed issue, or author is unassigned', async () => {
     const issues = new Map([
-      [10, { number: 10, state: 'closed', labels: [{ name: 'ready-for-contribution' }], assignees: [{ login: 'alice' }] }],
+      [
+        10,
+        { number: 10, state: 'closed', labels: [{ name: 'ready-for-contribution' }], assignees: [{ login: 'alice' }] },
+      ],
       [11, { number: 11, state: 'open', labels: [{ name: 'needs-triage' }], assignees: [{ login: 'alice' }] }],
       [12, { number: 12, state: 'open', labels: [{ name: 'ready-for-contribution' }], assignees: [{ login: 'bob' }] }],
     ]);
@@ -113,7 +107,10 @@ describe('Phase 4 PR Policy & Label Sync', () => {
 
   it('passes when PR links an open approved issue assigned to the author and resolves prior advisory comment', async () => {
     const issues = new Map([
-      [15, { number: 15, state: 'open', labels: [{ name: 'ready-for-contribution' }], assignees: [{ login: 'alice' }] }],
+      [
+        15,
+        { number: 15, state: 'open', labels: [{ name: 'ready-for-contribution' }], assignees: [{ login: 'alice' }] },
+      ],
     ]);
     const mock = createPrMock({
       issues,
@@ -171,6 +168,66 @@ describe('Phase 4 PR Policy & Label Sync', () => {
     expect(res.preservedCount).toBe(1);
   });
 
+  it('previews label changes in dryRun mode without making write calls (#62)', async () => {
+    const yamlText = [
+      '- name: New',
+      '  color: 0e8a16',
+      '  description: Brand new label',
+      '- name: Update',
+      '  color: ff0000',
+      '  description: Updated description',
+      '- name: Keep',
+      '  color: 1d76db',
+      '  description: Unchanged description',
+    ].join('\n');
+
+    const createLabel = vi.fn(async () => undefined);
+    const updateLabel = vi.fn(async () => undefined);
+    const deleteLabel = vi.fn(async () => undefined);
+
+    const github = {
+      paginate: vi.fn(async (fn: (p: unknown) => Promise<unknown>, p: unknown) => fn(p)),
+      rest: {
+        issues: {
+          listLabelsForRepo: vi.fn(async () => [
+            {
+              name: 'Update',
+              color: '000000',
+              description: 'Updated description',
+            },
+            {
+              name: 'Keep',
+              color: '1d76db',
+              description: 'Unchanged description',
+            },
+            { name: 'Other', color: 'ededed', description: 'Unrelated' },
+          ]),
+          createLabel,
+          updateLabel,
+          deleteLabel,
+        },
+      },
+    };
+
+    const res = await syncLabels({
+      github,
+      owner: 'vib3withsimran',
+      repo: 'AI-Context-Companion',
+      yamlText,
+      dryRun: true,
+    });
+
+    expect(res).toEqual({
+      created: ['New'],
+      updated: ['Update'],
+      unchanged: ['Keep'],
+      preservedCount: 1,
+    });
+    expect(createLabel).not.toHaveBeenCalled();
+    expect(updateLabel).not.toHaveBeenCalled();
+    expect(deleteLabel).not.toHaveBeenCalled();
+  });
+
   it('detects Winter of Social Code only when checked or explicitly written and applies wocs label', async () => {
     const uncheckedBody = `
 ## Contribution Program
@@ -186,7 +243,9 @@ Closes #15
 - [ ] Independent / Open Source Contributor
 `;
     expect(detectWocsProgram(checkedBody)).toBe(true);
-    expect(detectWocsProgram('## Contribution Program\n- [ ] Winter of Social Code (WoCS)\n- [ ] Other: WoCS')).toBe(true);
+    expect(detectWocsProgram('## Contribution Program\n- [ ] Winter of Social Code (WoCS)\n- [ ] Other: WoCS')).toBe(
+      true,
+    );
 
     const addLabels = vi.fn(async () => {});
     const mock = createPrMock({
