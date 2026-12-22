@@ -1,7 +1,21 @@
-import type { CapsuleOptions, Conversation, Message, Settings } from './types';
+import type { CapsuleOptions, Conversation, Handoff, Message, Settings } from './types';
 import { DEFAULT_CAPSULE_OPTIONS } from './types';
 import { PROVIDERS } from './providers';
 import { completeWithSettings } from './llm';
+
+export const SAVED_HANDOFFS_LIMIT = 50;
+export const SAVED_HANDOFFS_MAX_AGE_MS = 365 * 24 * 60 * 60 * 1000;
+
+/**
+ * What stays saved: a handoff older than a year is dropped, and the 50-entry cap
+ * applies to what remains. Both rules live here so the read path and the save
+ * path cannot disagree about which entries exist.
+ */
+export function retainHandoffs(history: Handoff[], now: number = Date.now()): Handoff[] {
+  const cutoff = now - SAVED_HANDOFFS_MAX_AGE_MS;
+  // `>=`, because a handoff exactly a year old is not yet older than a year.
+  return history.filter((h) => h.createdAt >= cutoff).slice(0, SAVED_HANDOFFS_LIMIT);
+}
 
 const SENT = /(?<=[.!?])\s+|\n+/;
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n).trimEnd() + '…' : s);

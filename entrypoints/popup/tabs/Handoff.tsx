@@ -3,7 +3,7 @@ import { Btn, Card, Muted, useFlash, useItem } from '../ui';
 import { askTab } from '@/lib/tab';
 import { getSettings, handoffsItem, pendingItem, supportBannerDismissedAtItem } from '@/lib/storage';
 import { getActiveSupportUrl, shouldShowSupportPrompt } from '@/lib/support';
-import { buildHandoff, renderCapsule, sanitizeSecrets, type HandoffSections } from '@/lib/handoff';
+import { buildHandoff, renderCapsule, retainHandoffs, sanitizeSecrets, type HandoffSections } from '@/lib/handoff';
 import { PROVIDERS, PROVIDER_IDS } from '@/lib/providers';
 import { formatTokenCount, estimateConversationTokens } from '@/lib/tokens';
 import { browser } from '#imports';
@@ -24,13 +24,17 @@ export default function Handoff({ onOpenSettings }: { onOpenSettings?: () => voi
   const [err, setErr] = useState('');
   const [flash, setFlash] = useFlash();
   const [history, setHistory] = useItem<H[]>(handoffsItem, []);
+  // A handoff older than a year is not part of the saved list — dropped on read
+  // as well as on save, so it disappears even when nothing new is written.
+  const savedHistory = retainHandoffs(history);
   const [supportDismissedAt, setSupportDismissedAt] = useItem<number>(supportBannerDismissedAtItem, 0);
   const [handoffSuccess, setHandoffSuccess] = useState(false);
   const [mode, setMode] = useState<'chat' | 'code'>('chat');
   const [showAllHistory, setShowAllHistory] = useState(false);
 
-  const hasMoreHistory = history.length > INITIAL_VISIBLE_HANDOFFS;
-  const visibleHistory = showAllHistory && hasMoreHistory ? history : history.slice(0, INITIAL_VISIBLE_HANDOFFS);
+  const hasMoreHistory = savedHistory.length > INITIAL_VISIBLE_HANDOFFS;
+  const visibleHistory =
+    showAllHistory && hasMoreHistory ? savedHistory : savedHistory.slice(0, INITIAL_VISIBLE_HANDOFFS);
 
   const capture = async () => {
     setBusy(true);
@@ -73,7 +77,7 @@ export default function Handoff({ onOpenSettings }: { onOpenSettings?: () => voi
     const clean = sanitizeSecrets(text).cleanText;
     const title = clean.split('\n')[0].replace(/^#\s*(Context handoff:)?\s*/i, '') || 'Handoff';
     await setHistory(
-      [
+      retainHandoffs([
         {
           id: crypto.randomUUID(),
           title,
@@ -82,7 +86,7 @@ export default function Handoff({ onOpenSettings }: { onOpenSettings?: () => voi
           createdAt: Date.now(),
         },
         ...history,
-      ].slice(0, 50),
+      ]),
     );
     setFlash('Saved');
   };
@@ -244,11 +248,11 @@ export default function Handoff({ onOpenSettings }: { onOpenSettings?: () => voi
         </Card>
       )}
 
-      {history.length > 0 && (
+      {savedHistory.length > 0 && (
         <Card className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
             <span className="text-[12px] text-white/50">Saved handoffs</span>
-            {hasMoreHistory && <span className="text-[11px] text-white/40">{history.length} saved</span>}
+            {hasMoreHistory && <span className="text-[11px] text-white/40">{savedHistory.length} saved</span>}
           </div>
           {visibleHistory.map((h) => (
             <div key={h.id} className="flex items-center justify-between gap-2">
@@ -269,7 +273,7 @@ export default function Handoff({ onOpenSettings }: { onOpenSettings?: () => voi
                 aria-label={`Delete ${h.title}`}
                 className="text-white/30 hover:text-rose-300"
                 onClick={() => {
-                  const next = history.filter((x) => x.id !== h.id);
+                  const next = savedHistory.filter((x) => x.id !== h.id);
                   if (next.length <= INITIAL_VISIBLE_HANDOFFS) {
                     setShowAllHistory(false);
                   }
@@ -287,7 +291,7 @@ export default function Handoff({ onOpenSettings }: { onOpenSettings?: () => voi
               onClick={() => setShowAllHistory((prev) => !prev)}
               className="mt-1 self-start text-[12px] font-medium text-sky-300 transition hover:text-sky-200"
             >
-              {showAllHistory ? 'Show fewer' : `Show ${history.length - INITIAL_VISIBLE_HANDOFFS} more`}
+              {showAllHistory ? 'Show fewer' : `Show ${savedHistory.length - INITIAL_VISIBLE_HANDOFFS} more`}
             </button>
           )}
         </Card>

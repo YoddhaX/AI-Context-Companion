@@ -13,7 +13,9 @@ function makeSyntheticHandoffs(count: number): HandoffEntry[] {
       title: `Demo ${num}`,
       provider: 'chatgpt',
       content: `# Context handoff: Demo ${num}\n\nSample content for Demo ${num}.`,
-      createdAt: 1_700_000_000_000 + num * 1000,
+      // Relative to now: a fixed 2023 date is older than the one-year retention
+      // window, so these fixtures would expire instead of testing the list.
+      createdAt: Date.now() - idx * 1000,
     };
   });
 }
