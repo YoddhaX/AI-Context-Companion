@@ -11,6 +11,7 @@ export default defineConfig({
   },
   resolve: {
     alias: {
+      '@/lib/site': path.resolve(__dirname, './landing/lib/site'),
       '@': path.resolve(__dirname, './'),
       '#imports': path.resolve(__dirname, './tests/mocks/wxt-imports.ts'),
     },
