@@ -1,6 +1,14 @@
 # Campaign Audio Assets (`promo-video/public/audio/`)
 
-Place your royalty-free audio files here to enable sound in all four campaign compositions (`CinematicMotionTest`, `PromptImproverShowcaseV2`, `ContextHandoffShowcase`, `ContextCompanionLaunchTrailer`):
+Place your royalty-free audio files here to enable sound in all five registered compositions. Default audio settings when rendering:
+
+| Composition | Audio by default |
+| --- | --- |
+| `CinematicMotionTest` | Off |
+| `UsageTrackerShowcaseV2` | On |
+| `PromptImproverShowcaseV2` | On |
+| `ContextHandoffShowcase` | On |
+| `ContextCompanionLaunchTrailer` | On |
 
 ## Required Files
 1. `bgm-ambient.mp3` — Minimal ambient electronic / downtempo tech track (~100–110 BPM, 60s+ length).
@@ -11,7 +19,7 @@ Place your royalty-free audio files here to enable sound in all four campaign co
 6. `chime-hero.wav` — Warm resolving chord swell (~1.2 s).
 
 ## Rendering With Audio Enabled
-Pass `--props='{"enableAudio":true}'` when rendering:
+`CinematicMotionTest` has audio off by default. To enable it, pass `--props='{"enableAudio":true}'` when rendering that composition. The other four already enable audio. For example, to render the launch trailer:
 
 ```powershell
 Set-Location promo-video
