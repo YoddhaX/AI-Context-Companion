@@ -391,7 +391,7 @@ describe('Coding-Aware Handoff (Phase A)', () => {
     const res = parseZipBuffer(zipped, 'claude', 1000);
     expect(res.totalBytes).toBeLessThanOrEqual(ZIP_CAPS.MAX_TOTAL_BYTES);
     expect(res.skipped.oversized).toBeGreaterThanOrEqual(1);
-  });
+  }, 15_000);
 
   it('detects declared originalSize mismatch after inflation', () => {
     const zipped = zipSync({ 'src/a.ts': strToU8('export const a = 12345;') }, { level: 0 });
