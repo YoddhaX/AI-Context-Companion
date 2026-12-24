@@ -30,14 +30,30 @@ export default function ChangelogPage() {
         </div>
 
         <div className="space-y-8">
-          {/* Release v1.3.0 */}
+          {/* Release v1.3.1 */}
           <div className="border border-stone-200 bg-white rounded-2xl p-6 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-bold text-base text-zinc-900 flex items-center gap-2">
-                Version 1.3.0 — 100% Free Forever &amp; Coding-Aware Handoff
+                Version 1.3.1 — Handoff Polish, Real Feedback &amp; Reliability
                 <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
                   Latest
                 </span>
+              </span>
+              <span className="text-xs text-zinc-500 font-mono">December 24, 2026</span>
+            </div>
+            <ul className="list-disc pl-5 space-y-1.5 text-xs text-zinc-700 leading-relaxed">
+              <li><strong>Saved Handoff Expiry:</strong> Saved handoffs now expire automatically after 1 year to keep local storage clean.</li>
+              <li><strong>Clipboard &amp; Contact Fixes:</strong> Clipboard copy failures now surface clearly in the UI, and contact form email subjects are properly prefixed.</li>
+              <li><strong>Real Community Feedback &amp; Modal:</strong> Updated the website with real user reviews, the interactive <code>FlexCarousel</code>, and a 5-mood feedback modal backed by <code>/api/feedback</code>.</li>
+              <li><strong>Reliability &amp; Automation:</strong> Expanded unit test coverage across redaction, usage windows, Claude org selection, storage recovery, and offline scrapers, plus ESLint/Prettier and CI/release automation.</li>
+            </ul>
+          </div>
+
+          {/* Release v1.3.0 */}
+          <div className="border border-stone-200 bg-white/80 rounded-2xl p-6 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="font-bold text-base text-zinc-900 flex items-center gap-2">
+                Version 1.3.0 — 100% Free Forever &amp; Coding-Aware Handoff
               </span>
               <span className="text-xs text-zinc-500 font-mono">December 10, 2026</span>
             </div>
