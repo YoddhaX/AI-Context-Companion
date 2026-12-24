@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.3.1] - 2026-12-24
+
+### Added
+- **Saved Handoff 1-Year Expiry**: Saved handoffs automatically expire after one year to keep local extension storage clean.
+- **Real User Feedback & Interactive Feedback Modal (`landing/`)**: Replaced placeholder testimonials with real user reviews (`landing/data/testimonials.json`), added the WebGL `FlexCarousel` with contained vertical wheel scrolling, and added a 5-mood `FeedbackWidget` modal backed by `/api/feedback`.
+- **Expanded Unit Test Suite**: Added tests covering typed secret redaction, usage rolling-window boundaries, Claude organization selection, usage storage schema recovery, offline scrapers (Perplexity, Grok, Copilot), provider hostname detection, and landing metadata/support/contact helpers.
+- **CI/CD, Release & Contributor Automation**: Added path-filtered CI (`CI Summary`), Dependabot, draft GitHub release automation (`release.yml`), PR summary/conflict/status labels (`ready-to-merge`, `needs-fixes`, `resolve conflicts`), WoCS PR program labeling, and ESLint/Prettier tooling.
+
+### Changed
+- **Landing Origin & Deployment**: Centralized the landing site origin, removed the obsolete refund route from `sitemap.xml`, and configured `landing/vercel.json` to deploy only from `main`.
+- **Documentation**: Updated `README.md`, `docs/RELEASE.md`, `docs/GITHUB_AUTOMATION.md`, `docs/DEVELOPMENT.md`, and landing FAQs.
+
+### Fixed
+- **Clipboard Error Reporting**: Surfaced clipboard copy failures in the UI instead of failing silently.
+- **Contact Form Email Subjects**: Properly prefixed contact form email subjects.
+
+---
+
 ## [1.3.0] - 2026-12-10
 
 ### Added
