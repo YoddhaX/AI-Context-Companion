@@ -411,7 +411,7 @@ describe('Track 2 Usage Engine', () => {
     };
     expect(extractStreamUsageFromFrame(fullUtilFrame, 'org-free', now)[0].pct).toBe(100);
 
-    // 3. Reset timestamp > 8 days in the future MUST be rejected
+    // 3. Reset timestamp > 8 days in the future MUST be cleared (null) while keeping valid usage
     const farFutureFrame = {
       type: 'message_limit',
       message_limit: {
@@ -420,7 +420,10 @@ describe('Track 2 Usage Engine', () => {
         resetsAt: new Date(now + 10 * 24 * 3_600_000).toISOString(),
       },
     };
-    expect(extractStreamUsageFromFrame(farFutureFrame, 'org-free', now).length).toBe(0);
+    const farFutureReadings = extractStreamUsageFromFrame(farFutureFrame, 'org-free', now);
+    expect(farFutureReadings.length).toBe(1);
+    expect(farFutureReadings[0].pct).toBe(90);
+    expect(farFutureReadings[0].resetsAt).toBeNull();
 
     // 4. Valid stream frame -> as_of_last_reply confidence
     const frame = {
