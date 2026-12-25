@@ -160,6 +160,40 @@ describe('Coding-Aware Handoff (Phase A)', () => {
     expect(parsed!.capturedAt).toBe(9000);
   });
 
+  it('returns null when only a user-authored checkpoint exists', () => {
+    const parsed = parseCheckpointReply(
+      [
+        {
+          role: 'user',
+          text: '<<<HANDOFF_STATUS>>>\ngoal: User-only goal\n<<<END_HANDOFF_STATUS>>>',
+        },
+      ],
+      10000,
+    );
+    expect(parsed).toBeNull();
+  });
+
+  it('keeps the earlier complete checkpoint selected when a later assistant checkpoint is incomplete', () => {
+    const parsed = parseCheckpointReply(
+      [
+        {
+          role: 'assistant',
+          text: '<<<HANDOFF_STATUS>>>\ngoal: Complete goal\ndone: Step 1\n<<<END_HANDOFF_STATUS>>>',
+        },
+        {
+          role: 'assistant',
+          text: '<<<HANDOFF_STATUS>>>\ngoal: Truncated goal',
+        },
+      ],
+      11000,
+    );
+    expect(parsed).not.toBeNull();
+    expect(parsed!.goal).toBe('Complete goal');
+    expect(parsed!.messagesSinceCheckpoint).toBe(1);
+    expect(parsed!.isStale).toBe(false);
+    expect(parsed!.capturedAt).toBe(11000);
+  });
+
   it('uses dynamic fence lengths, provider-keyed Lean defaults, typed redaction, and safe framing', () => {
     expect(defaultDensityForTarget('chatgpt')).toBe('lean');
     expect(defaultDensityForTarget('claude')).toBe('full');
