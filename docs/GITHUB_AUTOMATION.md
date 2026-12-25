@@ -33,13 +33,13 @@ concurrency:
 
 1. **Approval Required (`ready-for-contribution`)**:
    - Contributors may open new issues and request assignment on their own issues, **only after** the maintainer adds `ready-for-contribution` (and removes `needs-triage`).
-   - Issue authorship alone does not grant assignment eligibility.
+   - Any eligible contributor can use `/assign` on owner-opened issues. On contributor-opened issues, only the author or the repository owner can use `/assign`. This rule still applies after unassignment or expiration.
 2. **Maximum 3 Active Assignments**:
    - Paginated open-issue lookup (`listForRepo`, `state: 'open'`, excluding pull requests) enforces a maximum of **3** active assigned issues per contributor (`0`, `1`, or `2` eligible; `>= 3` rejected).
 3. **7-Day Assignment Duration & 6-Day Reminder**:
    - Assignment age is calculated strictly from the contributor's **latest `assigned` timeline event** (`listEventsForTimeline`), never from `issue.created_at` or `issue.updated_at`.
    - At **~6 days** (24 hours before expiry), a single deduplicated reminder comment is posted (`<!-- assignment-reminder:<login>:<assignedAt> -->`).
-   - At **>= 7 days**, the contributor is unassigned, `in-progress` is removed only if no assignees remain, `ready-for-contribution` is preserved, and the issue remains **open** for another eligible contributor.
+   - At **>= 7 days**, the contributor is unassigned, `in-progress` is removed only if no assignees remain, `ready-for-contribution` is preserved, and the issue remains **open** under the same assignment rules.
    - *Cron timing note*: Scheduled GitHub Actions workflows may be delayed during platform load; expiration occurs on the **first successful scheduled run after the 7-day deadline**, not at an exact guaranteed minute.
 4. **Linked PR Protection**:
    - If the assignee has an **open pull request** linked to the issue (`cross-referenced` or `Closes/Fixes/Resolves #<n>`), automatic expiration is skipped so work awaiting review is never unassigned.
