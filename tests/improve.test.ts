@@ -6,29 +6,9 @@ import {
   improvePrompt,
   wrapUnformattedCode,
 } from '@/lib/improve';
-import type { Settings } from '@/lib/types';
+import { makeTestSettings } from './fixtures/settings';
 
-const localSettings: Settings = {
-  threshold: 0.8,
-  llmProvider: 'local',
-  geminiKey: '',
-  openaiKey: '',
-  anthropicKey: '',
-  groqKey: '',
-  model: 'gemini-2.0-flash',
-  analytics: true,
-  showFloatingPill: true,
-  improvePreset: 'clear',
-  limits: {
-    chatgpt: { messages: 80, windowHours: 3 },
-    claude: { messages: 45, windowHours: 5 },
-    gemini: { messages: 100, windowHours: 24 },
-    perplexity: { messages: 100, windowHours: 24 },
-    grok: { messages: 50, windowHours: 2 },
-    deepseek: { messages: 100, windowHours: 24 },
-    copilot: { messages: 30, windowHours: 24 },
-  },
-};
+const localSettings = makeTestSettings();
 
 describe('Prompt Improver v2', () => {
   it('wraps draft prompt in <draft_prompt> tags with explicit non-answering instruction', () => {
