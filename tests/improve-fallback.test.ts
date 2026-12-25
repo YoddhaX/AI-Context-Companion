@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { improveLocal, improvePrompt } from '@/lib/improve';
 import type { Settings } from '@/lib/types';
+import { makeTestSettings } from './fixtures/settings';
 
 type CompleteResult = {
   text: string | null;
@@ -27,27 +28,10 @@ vi.mock('@/lib/llm', () => ({
 const DRAFT = 'write a sorting function';
 const OPTIONS = { preset: 'structured', targetProvider: 'chatgpt' } as const;
 
-const aiSettings: Settings = {
-  threshold: 0.8,
+const aiSettings = makeTestSettings({
   llmProvider: 'gemini',
   geminiKey: 'test-key',
-  openaiKey: '',
-  anthropicKey: '',
-  groqKey: '',
-  model: 'gemini-2.0-flash',
-  analytics: true,
-  showFloatingPill: true,
-  improvePreset: 'clear',
-  limits: {
-    chatgpt: { messages: 80, windowHours: 3 },
-    claude: { messages: 45, windowHours: 5 },
-    gemini: { messages: 100, windowHours: 24 },
-    perplexity: { messages: 100, windowHours: 24 },
-    grok: { messages: 50, windowHours: 2 },
-    deepseek: { messages: 100, windowHours: 24 },
-    copilot: { messages: 30, windowHours: 24 },
-  },
-};
+});
 
 function expectLocalFallback(result: Awaited<ReturnType<typeof improvePrompt>>) {
   expect(result.mode).toBe('local');
