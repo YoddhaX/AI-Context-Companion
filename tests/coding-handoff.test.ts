@@ -103,6 +103,79 @@ describe('Coding-Aware Handoff (Phase A)', () => {
     expect(region).toContain('const y = 99;');
   });
 
+  it('keeps unchanged status and version when incoming artifact content matches previous', () => {
+    const v1 = versionArtifacts([], [
+      {
+        id: 'claude:app.ts',
+        path: 'app.ts',
+        lang: 'ts',
+        content: 'const x = 1;',
+        source: 'chat-block',
+        version: 1,
+        status: 'created',
+        messageIndex: 1,
+        updatedAt: 1000,
+      },
+    ]);
+    v1[0].version = 3;
+    const v2 = versionArtifacts(v1, [
+      {
+        id: 'claude:other.ts',
+        path: 'app.ts',
+        lang: 'ts',
+        content: 'const x = 1;',
+        source: 'chat-block',
+        version: 1,
+        status: 'created',
+        messageIndex: 3,
+        updatedAt: 2000,
+      },
+    ]);
+    expect(v2).toHaveLength(1);
+    expect(v2[0].id).toBe('claude:app.ts');
+    expect(v2[0].version).toBe(3);
+    expect(v2[0].status).toBe('unchanged');
+    expect(v2[0].messageIndex).toBe(3);
+    expect(v2[0].updatedAt).toBe(2000);
+  });
+
+  it('retains previously captured artifacts omitted from incoming with unchanged status', () => {
+    const v1 = versionArtifacts([], [
+      {
+        id: 'claude:prev.ts',
+        path: 'prev.ts',
+        lang: 'ts',
+        content: 'export const keep = true;',
+        source: 'chat-block',
+        version: 1,
+        status: 'created',
+        updatedAt: 1000,
+      },
+    ]);
+    const before = structuredClone(v1);
+    const v2 = versionArtifacts(v1, [
+      {
+        id: 'claude:next.ts',
+        path: 'next.ts',
+        lang: 'ts',
+        content: 'export const added = 1;',
+        source: 'chat-block',
+        version: 1,
+        status: 'created',
+        updatedAt: 2000,
+      },
+    ]);
+    expect(v2).toHaveLength(2);
+    const prev = v2.find((a) => a.path === 'prev.ts');
+    const next = v2.find((a) => a.path === 'next.ts');
+    expect(prev?.status).toBe('unchanged');
+    expect(prev?.version).toBe(1);
+    expect(prev?.content).toBe('export const keep = true;');
+    expect(next?.status).toBe('created');
+    expect(next?.version).toBe(1);
+    expect(v1).toEqual(before);
+  });
+
   it('parses <<<HANDOFF_STATUS>>> checkpoints and flags stale ones (>4 messages ago)', () => {
     const progress = readProgressState(
       {
