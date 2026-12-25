@@ -117,9 +117,10 @@ describe('Coding-Aware Handoff (Phase A)', () => {
         updatedAt: 1000,
       },
     ]);
+    v1[0].version = 3;
     const v2 = versionArtifacts(v1, [
       {
-        id: 'claude:app.ts',
+        id: 'claude:other.ts',
         path: 'app.ts',
         lang: 'ts',
         content: 'const x = 1;',
@@ -131,7 +132,8 @@ describe('Coding-Aware Handoff (Phase A)', () => {
       },
     ]);
     expect(v2).toHaveLength(1);
-    expect(v2[0].version).toBe(1);
+    expect(v2[0].id).toBe('claude:app.ts');
+    expect(v2[0].version).toBe(3);
     expect(v2[0].status).toBe('unchanged');
     expect(v2[0].messageIndex).toBe(3);
     expect(v2[0].updatedAt).toBe(2000);
@@ -150,6 +152,7 @@ describe('Coding-Aware Handoff (Phase A)', () => {
         updatedAt: 1000,
       },
     ]);
+    const before = structuredClone(v1);
     const v2 = versionArtifacts(v1, [
       {
         id: 'claude:next.ts',
@@ -170,6 +173,7 @@ describe('Coding-Aware Handoff (Phase A)', () => {
     expect(prev?.content).toBe('export const keep = true;');
     expect(next?.status).toBe('created');
     expect(next?.version).toBe(1);
+    expect(v1).toEqual(before);
   });
 
   it('parses <<<HANDOFF_STATUS>>> checkpoints and flags stale ones (>4 messages ago)', () => {
