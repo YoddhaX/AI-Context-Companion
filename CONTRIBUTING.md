@@ -46,7 +46,7 @@ If you find AI Context Companion useful, starring the repository is always appre
 |---|---|---|
 | **Browser Extension** | `entrypoints/`, `lib/`, `tests/` | `pnpm run compile && pnpm test && pnpm run build` |
 | **Landing Website** | `landing/` | `cd landing && npm install && npm run build` |
-| **Cinematic Video Studio** | `promo-video/` | `cd promo-video && npm ci && npx tsc --noEmit` (see [promo-video/README.md](promo-video/README.md)) |
+| **Cinematic Video Studio** | `promo-video/` | `cd promo-video && npm install && npm run typecheck` (see [promo-video/README.md](promo-video/README.md)) |
 | **Docs & Tests** | `README.md`, `docs/`, `tests/` | Verify links, Mermaid syntax, and `pnpm test` |
 
 *Note*: Extension and landing contributors do **not** need to install Remotion or dependencies in `promo-video/`.

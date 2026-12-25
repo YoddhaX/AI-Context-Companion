@@ -11,11 +11,12 @@ const MOOD_LABELS: Record<number, string> = {
 export async function POST(req: Request) {
   try {
     const body = await req.json();
-    const rating = Number(body?.rating);
+    const rating: unknown = body?.rating;
     const comment = typeof body?.comment === 'string' ? body.comment.trim().slice(0, 2000) : '';
     const name = typeof body?.name === 'string' ? body.name.trim().slice(0, 80) : '';
 
-    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    // No coercion: Number() would turn true into 1 and [5] into 5.
+    if (typeof rating !== 'number' || !Number.isInteger(rating) || rating < 1 || rating > 5) {
       return NextResponse.json({ error: 'Please select a valid rating (1-5).' }, { status: 400 });
     }
 
