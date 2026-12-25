@@ -300,15 +300,19 @@ export function discoverClaudeBuckets(
  * We pick the interpretation that is valid; if neither or both are, the value is unusable (null).
  */
 export function parseResetFlexible(v: unknown, now: number = Date.now()): number | null {
+  const inRange = (ms: number) => ms > now - 60_000 && ms <= now + MAX_RESET_BOUND_MS;
   if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
-    const inRange = (ms: number) => ms > now - 60_000 && ms <= now + MAX_RESET_BOUND_MS;
     const msOk = inRange(v);
     const secOk = inRange(v * 1000);
     if (msOk && !secOk) return v;
     if (secOk && !msOk) return v * 1000;
     return null;
   }
-  return typeof v === 'string' ? parseProviderTimestamp(v) : null;
+  if (typeof v === 'string') {
+    const ms = parseProviderTimestamp(v);
+    return ms !== null && inRange(ms) ? ms : null;
+  }
+  return null;
 }
 
 function windowTarget(key: string): { bucketId: string; kind: BucketKind; label: string } | null {

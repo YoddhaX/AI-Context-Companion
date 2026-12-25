@@ -14,6 +14,8 @@ export default defineConfig({
       '@/lib/site': path.resolve(__dirname, './landing/lib/site'),
       '@': path.resolve(__dirname, './'),
       '#imports': path.resolve(__dirname, './tests/mocks/wxt-imports.ts'),
+      // Next.js is installed only under landing/, so root tests use a stand-in.
+      'next/server': path.resolve(__dirname, './tests/mocks/next-server.ts'),
     },
   },
 });
