@@ -18,7 +18,8 @@ To avoid duplicate work and wasted effort, please follow this workflow before wr
    - **Technical Improvement** (`chore` + `needs-triage`) — for tooling, testing, refactoring, CI/CD, or maintenance
 3. **Wait for maintainer approval** of the issue scope before implementing. New issues start with `needs-triage`; once `@vib3withsimran` approves the scope, the issue is marked `ready-for-contribution`. Contributors may create and claim their own approved issues, but cannot approve their own issues.
 4. **Claim with `/assign`** (up to **3** open assigned issues at a time). Do not work on issues assigned to someone else.
-   - Comment `/assign` on any open `ready-for-contribution` issue to self-assign (or `/unassign` to step away).
+   - Comment `/assign` on an open, unassigned `ready-for-contribution` issue. Use `/unassign` to step away.
+   - Any eligible contributor can claim an issue opened by the repository owner. For contributor-opened issues, only the issue author or the repository owner can use `/assign`.
    - **7-day duration**: Assignments send a reminder at ~6 days and expire automatically after 7 days (on the first scheduled run after the deadline) unless you have an **open linked PR** (`Closes #...`) under review or request a maintainer `/extend` in the comments.
    - See [docs/GITHUB_AUTOMATION.md](docs/GITHUB_AUTOMATION.md) for full automation details.
 5. **Communicate early**: If you hit a blocker or need an extension, leave a progress update on the issue before expiration.
