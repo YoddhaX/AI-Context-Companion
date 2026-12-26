@@ -188,7 +188,7 @@ export async function handleIssueCommentCommand({
       owner,
       repo,
       issue_number: issueNumber,
-      body: `@${requester} has been unassigned from #${issueNumber}. Another eligible contributor may claim it with \`/assign\`.`,
+      body: `@${requester} has been unassigned from #${issueNumber}.`,
     });
     return { action: 'unassigned', requester };
   }
@@ -235,6 +235,19 @@ export async function handleIssueCommentCommand({
       body: `@${requester} Issue #${issueNumber} is already assigned to ${who}. Please choose an unassigned \`ready-for-contribution\` issue.`,
     });
     return { action: 'rejected', reason: 'already_assigned' };
+  }
+
+  const issueAuthor = issue.user?.login?.toLowerCase();
+  const repoOwner = owner.toLowerCase();
+  const claimant = requester.toLowerCase();
+  if (issueAuthor !== repoOwner && claimant !== issueAuthor && claimant !== repoOwner) {
+    await github.rest.issues.createComment({
+      owner,
+      repo,
+      issue_number: issueNumber,
+      body: `@${requester} Only the issue author or the repository owner can claim #${issueNumber}. You can claim an approved issue opened by the repository owner instead.`,
+    });
+    return { action: 'rejected', reason: 'author_restricted' };
   }
 
   // Protect against immediate reassignment bypassing the 7-day expiration clock
@@ -418,7 +431,7 @@ export async function runAssignmentExpiry({
             owner,
             repo,
             issue_number: issue.number,
-            body: `Assignment expired for ${toRemove.map((u) => `@${u}`).join(', ')} after ${EXPIRY_DAYS} days with no open linked PR. The issue remains open and ready for another contributor to claim with \`/assign\`.`,
+            body: `Assignment expired for ${toRemove.map((u) => `@${u}`).join(', ')} after ${EXPIRY_DAYS} days with no open linked PR. The issue remains open.`,
           });
         }
         results.expired.push({ issue: issue.number, logins: toRemove });

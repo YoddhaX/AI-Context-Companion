@@ -136,6 +136,63 @@ describe('Phase 4 Assignment & Expiration Policy', () => {
     expect(mock.createdComments[0].body).toContain('/extend');
   });
 
+  it.each([
+    ['alice', 'bob', 'NONE', 'rejected'],
+    ['alice', 'bob', 'COLLABORATOR', 'rejected'],
+    ['alice', 'bob', 'MEMBER', 'rejected'],
+    ['alice', 'Owner', 'OWNER', 'assigned'],
+    ['Owner', 'bob', 'NONE', 'assigned'],
+    ['Alice', 'alice', 'NONE', 'assigned'],
+  ])('issue by %s, /assign by %s (%s) is %s', async (author, requester, authorAssociation, expected) => {
+    const issue = {
+      number: 42,
+      state: 'open',
+      user: { login: author },
+      labels: [{ name: 'ready-for-contribution' }],
+      assignees: [],
+    };
+    const mock = createMockGithub({ issues: new Map([[42, issue]]) });
+    const result = await handleIssueCommentCommand({
+      github: mock.github,
+      owner: 'owner',
+      repo: 'AI-Context-Companion',
+      issueNumber: 42,
+      requester,
+      authorAssociation,
+      commentBody: '/assign',
+      now: baseNow,
+    });
+
+    expect(result.action).toBe(expected);
+    if (expected === 'assigned') {
+      expect(mock.addedAssignees).toEqual([{ issueNumber: 42, assignees: [requester] }]);
+    } else {
+      expect(mock.createdComments).toHaveLength(1);
+      expect(mock.createdComments[0].body).toContain('issue author or the repository owner');
+      expect(mock.addedAssignees).toEqual([]);
+      expect(mock.removedAssignees).toEqual([]);
+      expect(mock.addedLabels).toEqual([]);
+      expect(mock.removedLabels).toEqual([]);
+    }
+  });
+
+  it('lets a previously assigned contributor step away from another author’s issue', async () => {
+    const issue = { number: 42, user: { login: 'alice' }, assignees: [{ login: 'bob' }] };
+    const mock = createMockGithub({ issues: new Map([[42, issue]]) });
+    const result = await handleIssueCommentCommand({
+      github: mock.github,
+      owner: 'owner',
+      repo: 'AI-Context-Companion',
+      issueNumber: 42,
+      requester: 'bob',
+      authorAssociation: 'NONE',
+      commentBody: '/unassign',
+    });
+    expect(result.action).toBe('unassigned');
+    expect(mock.removedAssignees).toEqual([{ issueNumber: 42, assignees: ['bob'] }]);
+    expect(mock.removedLabels).toEqual([{ issueNumber: 42, name: 'in-progress' }]);
+  });
+
   it('rejects contributor claiming their own unapproved issue', async () => {
     const issues = new Map([
       [
@@ -169,8 +226,8 @@ describe('Phase 4 Assignment & Expiration Policy', () => {
 
   it('allows contributor with 2 active assignments (3rd allowed) and rejects at 3 active assignments', async () => {
     const issues = new Map([
-      [50, { number: 50, state: 'open', labels: [{ name: 'ready-for-contribution' }], assignees: [] }],
-      [51, { number: 51, state: 'open', labels: [{ name: 'ready-for-contribution' }], assignees: [] }],
+      [50, { number: 50, state: 'open', user: { login: 'vib3withsimran' }, labels: [{ name: 'ready-for-contribution' }], assignees: [] }],
+      [51, { number: 51, state: 'open', user: { login: 'vib3withsimran' }, labels: [{ name: 'ready-for-contribution' }], assignees: [] }],
     ]);
 
     const mock2 = createMockGithub({
@@ -252,7 +309,7 @@ describe('Phase 4 Assignment & Expiration Policy', () => {
   it('uses latest assignment timestamp on reassignment and blocks <24h self-reclaim bypass', async () => {
     const oldUnassign = new Date(baseNow.getTime() - 2 * 3600_000).toISOString();
     const issues = new Map([
-      [60, { number: 60, state: 'open', labels: [{ name: 'ready-for-contribution' }], assignees: [] }],
+      [60, { number: 60, state: 'open', user: { login: 'vib3withsimran' }, labels: [{ name: 'ready-for-contribution' }], assignees: [] }],
       [61, { number: 61, state: 'open', labels: [{ name: 'ready-for-contribution' }, { name: 'in-progress' }], assignees: [{ login: 'carol' }] }],
     ]);
     const timelineByIssue = new Map([
@@ -336,7 +393,7 @@ describe('Phase 4 Assignment & Expiration Policy', () => {
   it('rejects closed issues, detects concurrent state races, and tolerates partial API failures', async () => {
     const issues = new Map([
       [80, { number: 80, state: 'closed', labels: [{ name: 'ready-for-contribution' }], assignees: [] }],
-      [81, { number: 81, state: 'open', labels: [{ name: 'ready-for-contribution' }], assignees: [] }],
+      [81, { number: 81, state: 'open', user: { login: 'vib3withsimran' }, labels: [{ name: 'ready-for-contribution' }], assignees: [] }],
       [82, { number: 82, state: 'open', labels: [{ name: 'ready-for-contribution' }, { name: 'in-progress' }], assignees: [{ login: 'u4' }] }],
       [83, { number: 83, state: 'open', labels: [{ name: 'ready-for-contribution' }, { name: 'in-progress' }], assignees: [{ login: 'u5' }] }],
     ]);

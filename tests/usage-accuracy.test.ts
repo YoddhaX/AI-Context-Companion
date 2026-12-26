@@ -293,6 +293,32 @@ describe('Reply-stream limit frames', () => {
     expect(parseResetFlexible(NOW + HOUR, NOW)).toBe(NOW + HOUR);
     expect(parseResetFlexible(secs(NOW - 10 * HOUR), NOW)).toBeNull();
     expect(parseResetFlexible(null, NOW)).toBeNull();
+    expect(parseResetFlexible(new Date(NOW + HOUR).toISOString(), NOW)).toBe(NOW + HOUR);
+    expect(parseResetFlexible(new Date(NOW + 192 * HOUR).toISOString(), NOW)).toBe(NOW + 192 * HOUR);
+    expect(parseResetFlexible(new Date(NOW - 10 * HOUR).toISOString(), NOW)).toBeNull();
+    expect(parseResetFlexible(new Date(NOW + 216 * HOUR).toISOString(), NOW)).toBeNull();
+  });
+
+  it('keeps valid percentages and applies the same reset bounds to epoch ms and ISO strings', () => {
+    const cases: Array<[number, boolean]> = [
+      [-10, false],
+      [1, true],
+      [192, true],
+      [216, false],
+    ];
+    for (const [hours, expectKept] of cases) {
+      const ms = NOW + hours * HOUR;
+      const expectedReset = expectKept ? ms : null;
+      for (const resets_at of [ms, new Date(ms).toISOString()]) {
+        const frame = {
+          type: 'message_limit',
+          message_limit: { windows: { '5h': { utilization: 0.5, resets_at } } },
+        };
+        const [r] = extractStreamUsageFromFrame(frame, 'demo', NOW);
+        expect(r?.pct).toBe(50);
+        expect(r?.resetsAt).toBe(expectedReset);
+      }
+    }
   });
 
   it('frame diagnostics expose structure and limit numbers but never message text', () => {
