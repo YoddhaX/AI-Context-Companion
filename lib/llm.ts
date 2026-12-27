@@ -66,6 +66,46 @@ export async function completeGemini(
   return text.trim();
 }
 
+// ---------------- OpenAI-Compatible Chat Completions ----------------
+async function completeOpenAICompatible(options: {
+  providerName: string;
+  endpoint: string;
+  defaultModel: string;
+  apiKey: string;
+  model: string;
+  system: string;
+  user: string;
+  maxTokens: number;
+}): Promise<string> {
+  const targetModel = options.model || options.defaultModel;
+  const res = await fetch(options.endpoint, {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      authorization: `Bearer ${options.apiKey}`,
+    },
+    body: JSON.stringify({
+      model: targetModel,
+      max_tokens: options.maxTokens,
+      temperature: 0.2,
+      messages: [
+        { role: 'system', content: options.system },
+        { role: 'user', content: options.user },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw formatProviderError(options.providerName, res.status, body);
+  }
+
+  const data = await res.json();
+  const text = data?.choices?.[0]?.message?.content;
+  if (!text) throw new Error(`No content returned by ${options.providerName} API`);
+  return text.trim();
+}
+
 // ---------------- OpenAI API ----------------
 export async function completeOpenAI(
   apiKey: string,
@@ -74,33 +114,16 @@ export async function completeOpenAI(
   user: string,
   maxTokens = 1500,
 ): Promise<string> {
-  const targetModel = model || DEFAULT_OPENAI_MODEL;
-  const res = await fetch('https://api.openai.com/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: targetModel,
-      max_tokens: maxTokens,
-      temperature: 0.2,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-    }),
+  return completeOpenAICompatible({
+    providerName: 'OpenAI',
+    endpoint: 'https://api.openai.com/v1/chat/completions',
+    defaultModel: DEFAULT_OPENAI_MODEL,
+    apiKey,
+    model,
+    system,
+    user,
+    maxTokens,
   });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw formatProviderError('OpenAI', res.status, body);
-  }
-
-  const data = await res.json();
-  const text = data?.choices?.[0]?.message?.content;
-  if (!text) throw new Error('No content returned by OpenAI API');
-  return text.trim();
 }
 
 // ---------------- Groq API (Ultra-Fast Inference) ----------------
@@ -111,33 +134,16 @@ export async function completeGroq(
   user: string,
   maxTokens = 1500,
 ): Promise<string> {
-  const targetModel = model || DEFAULT_GROQ_MODEL;
-  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'content-type': 'application/json',
-      authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: targetModel,
-      max_tokens: maxTokens,
-      temperature: 0.2,
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-    }),
+  return completeOpenAICompatible({
+    providerName: 'Groq',
+    endpoint: 'https://api.groq.com/openai/v1/chat/completions',
+    defaultModel: DEFAULT_GROQ_MODEL,
+    apiKey,
+    model,
+    system,
+    user,
+    maxTokens,
   });
-
-  if (!res.ok) {
-    const body = await res.text().catch(() => '');
-    throw formatProviderError('Groq', res.status, body);
-  }
-
-  const data = await res.json();
-  const text = data?.choices?.[0]?.message?.content;
-  if (!text) throw new Error('No content returned by Groq API');
-  return text.trim();
 }
 
 // ---------------- Anthropic API ----------------
