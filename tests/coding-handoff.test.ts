@@ -1038,4 +1038,62 @@ describe('Coding-Aware Handoff (Phase A)', () => {
     const renamed = renameArtifact(artifacts, '2', 'b.ts')
     expect(renamed.map((file) => file.path)).toEqual(['a.ts', 'b.ts'])
   });
+
+  it('counts repeated line additions, removals, replacements, and unchanged content accurately', () => {
+    const makeArt = (content: string, updatedAt: number, id = 'art:x.ts') => ({
+      id,
+      path: 'x.ts',
+      lang: 'ts',
+      content,
+      source: 'chat-block' as const,
+      version: 1,
+      status: 'created' as const,
+      updatedAt,
+    });
+
+    // Duplicate addition: "run();" -> "run();\nrun();"
+    const v1 = versionArtifacts([], [makeArt('run();', 1000, 'orig-id')]);
+    const v2 = versionArtifacts(v1, [makeArt('run();\nrun();', 2000, 'new-id')]);
+    expect(v2[0].id).toBe('orig-id');
+    expect(v2[0].version).toBe(2);
+    expect(v2[0].status).toBe('modified');
+    expect(v2[0].changeSummary).toBe('+1/-0 lines');
+    expect(v2[0].changedLineRanges).toEqual([{ start: 1, end: 1 }]);
+
+    // Duplicate removal: "run();\nrun();" -> "run();"
+    const v3 = versionArtifacts(v2, [makeArt('run();', 3000, 'new-id-2')]);
+    expect(v3[0].id).toBe('orig-id');
+    expect(v3[0].version).toBe(3);
+    expect(v3[0].status).toBe('modified');
+    expect(v3[0].changeSummary).toBe('+0/-1 lines');
+
+    // Replacement: "a\nb\nc" -> "a\nx\nc"
+    const rep1 = versionArtifacts([], [makeArt('a\nb\nc', 1000)]);
+    const rep2 = versionArtifacts(rep1, [makeArt('a\nx\nc', 2000)]);
+    expect(rep2[0].changeSummary).toBe('+1/-1 lines');
+    expect(rep2[0].changedLineRanges).toEqual([{ start: 1, end: 1 }]);
+
+    // Unchanged repeated lines
+    const same1 = versionArtifacts([], [makeArt('run();\nrun();', 1000)]);
+    const same2 = versionArtifacts(same1, [makeArt('run();\nrun();', 2000)]);
+    expect(same2[0].status).toBe('unchanged');
+    expect(same2[0].version).toBe(1);
+
+    // Larger synthetic file (200 lines) with repeated lines: +3/-2
+    const baseLines = Array.from({ length: 200 }, (_, i) =>
+      i % 4 === 0 ? 'logStep();' : `const item${i} = ${i};`,
+    );
+    const updatedLines = [...baseLines];
+    // Remove 2 occurrences of 'logStep();' (indices 0 and 4)
+    updatedLines.splice(4, 1);
+    updatedLines.splice(0, 1);
+    // Add 3 occurrences of 'extraStep();'
+    updatedLines.push('extraStep();', 'extraStep();', 'extraStep();');
+
+    const large1 = versionArtifacts([], [makeArt(baseLines.join('\n'), 1000)]);
+    const large2 = versionArtifacts(large1, [makeArt(updatedLines.join('\n'), 2000)]);
+    expect(large2[0].status).toBe('modified');
+    expect(large2[0].changeSummary).toBe('+3/-2 lines');
+    expect(large2[0].changedLineRanges?.length).toBeGreaterThan(0);
+  });
 });
