@@ -9,7 +9,7 @@ import {
 } from '@/lib/coding/extractor';
 import { isUnsafeZipPath, parseZipBuffer, ZIP_CAPS } from '@/lib/coding/zipReader';
 import { mergeArtifacts, renameArtifact, versionArtifacts } from '@/lib/coding/versioning';
-import { parseCheckpointReply, readProgressState } from '@/lib/coding/statusReader';
+import { extractHeuristicProgress, parseCheckpointReply, readProgressState } from '@/lib/coding/statusReader';
 import { dynamicFence, renderCodingCapsule } from '@/lib/coding/capsule';
 import { defaultDensityForTarget, renderSignaturesAndChangedRegions, resolveProviderBudget } from '@/lib/coding/budget';
 
@@ -524,5 +524,67 @@ describe('Coding-Aware Handoff (Phase A)', () => {
     expect(isExperimentalCodingSource('perplexity')).toBe(true);
     expect(isExperimentalCodingSource('grok')).toBe(true);
     expect(isExperimentalCodingSource('copilot')).toBe(true);
+  });
+
+  it('preserves complete executable commands, flags, and multiple lines in heuristic run instructions', () => {
+    const makeConv = (texts: string[]) => ({
+      id: 'conv-144',
+      provider: 'claude' as const,
+      title: 'Test',
+      messages: texts.map((text, i) => ({
+        role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
+        text,
+      })),
+    });
+
+    // Preserves script names and module arguments across separate messages
+    const basic = extractHeuristicProgress(
+      makeConv(['pnpm run build', 'npm run test', 'python -m pytest']),
+      1000,
+    );
+    expect(basic.runInstructions).toEqual([
+      'pnpm run build',
+      'npm run test',
+      'python -m pytest',
+    ]);
+
+    // Multiple command lines in a single message
+    const multiLine = extractHeuristicProgress(
+      makeConv(['npm run test\npnpm run lint']),
+      1000,
+    );
+    expect(multiLine.runInstructions).toEqual(['npm run test', 'pnpm run lint']);
+
+    // Inline commands with surrounding prose (without capturing prose) and flags
+    const inlineAndFlags = extractHeuristicProgress(
+      makeConv([
+        'Please run pnpm run build --filter web before deploying.',
+        'Run python -m pytest -k auth -v when checking login.',
+      ]),
+      1000,
+    );
+    expect(inlineAndFlags.runInstructions).toEqual([
+      'pnpm run build --filter web',
+      'python -m pytest -k auth -v',
+    ]);
+
+    // Deduplicates repeated commands and enforces the 4-instruction limit
+    const capped = extractHeuristicProgress(
+      makeConv([
+        'npm run test',
+        'npm run test',
+        'pnpm run build',
+        'pnpm run lint',
+        'cargo test --all-features',
+        'go test ./...',
+      ]),
+      1000,
+    );
+    expect(capped.runInstructions).toEqual([
+      'pnpm run build',
+      'pnpm run lint',
+      'cargo test --all-features',
+      'go test ./...',
+    ]);
   });
 });

@@ -56,6 +56,111 @@ export function parseCheckpointReply(
   return null;
 }
 
+const EXEC_RE = /\b(npm|pnpm|yarn|bun|npx|pytest|python|cargo|go)\b/g;
+const PROSE_STOP_WORDS = new Set([
+  'a', 'an', 'and', 'as', 'at', 'before', 'after', 'but', 'by', 'for', 'from',
+  'if', 'in', 'into', 'is', 'it', 'of', 'on', 'or', 'so', 'than', 'that', 'the',
+  'then', 'this', 'to', 'until', 'when', 'where', 'while', 'with',
+]);
+const CHAIN_STOP_RE = /^(?:&&|\|\||;|#|\)|\])$/;
+
+function isPathLikeToken(token: string): boolean {
+  return token.includes('/') || token.startsWith('./') || token.startsWith('../');
+}
+
+function extractCommandsFromText(text: string): string[] {
+  const commands: string[] = [];
+
+  for (const rawLine of text.split('\n')) {
+    let cursor = 0;
+    EXEC_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = EXEC_RE.exec(rawLine)) !== null) {
+      if (match.index < cursor) continue;
+      const execName = match[1];
+      const before = rawLine.slice(0, match.index);
+      const openTicks = (before.match(/`/g) ?? []).length;
+
+      // If inside backticks, capture up to the closing backtick (or chain operator)
+      if (openTicks % 2 === 1) {
+        const rest = rawLine.slice(match.index);
+        const endTick = rest.indexOf('`');
+        const span = (endTick >= 0 ? rest.slice(0, endTick) : rest)
+          .split(/\s*(?:&&|\|\||;)\s*/)[0]
+          .trim();
+        if (span.includes(' ')) {
+          commands.push(span);
+          cursor = match.index + span.length;
+          continue;
+        }
+      }
+
+      const rest = rawLine.slice(match.index + execName.length);
+      const tokens = rest.match(/\S+/g) ?? [];
+      const parts: string[] = [execName];
+      let positionalCount = 0;
+      let expectFlagValue = false;
+
+      for (const rawToken of tokens) {
+        if (CHAIN_STOP_RE.test(rawToken) || rawToken.startsWith('`')) break;
+
+        let token = rawToken;
+        let endedWithStopPunct = false;
+        if (!isPathLikeToken(token)) {
+          const stripped = token.replace(/[`.,;:!?)\]]+$/, '');
+          if (stripped !== token) {
+            endedWithStopPunct = true;
+            token = stripped;
+          }
+        }
+        if (!token) break;
+
+        const isFlag = token === '--' || /^-{1,2}[a-zA-Z0-9][a-zA-Z0-9_-]*(?:=.*)?$/.test(token);
+        if (isFlag) {
+          parts.push(token);
+          expectFlagValue = token !== '--' && !token.includes('=');
+          if (endedWithStopPunct) break;
+          continue;
+        }
+
+        if (expectFlagValue) {
+          if (PROSE_STOP_WORDS.has(token.toLowerCase())) break;
+          parts.push(token);
+          expectFlagValue = false;
+          if (endedWithStopPunct) break;
+          continue;
+        }
+
+        if (PROSE_STOP_WORDS.has(token.toLowerCase())) break;
+
+        if (isPathLikeToken(token)) {
+          parts.push(token);
+          if (endedWithStopPunct) break;
+          continue;
+        }
+
+        if (positionalCount < 2) {
+          parts.push(token);
+          positionalCount++;
+          if (endedWithStopPunct) break;
+          continue;
+        }
+
+        break;
+      }
+
+      if (parts.length > 1) {
+        const cmd = parts.join(' ');
+        commands.push(cmd);
+        cursor = match.index + cmd.length;
+      }
+    }
+  }
+
+  return commands;
+}
+
 export function extractHeuristicProgress(
   conv: Conversation,
   now: number = Date.now(),
@@ -67,8 +172,9 @@ export function extractHeuristicProgress(
   for (const m of conv.messages.slice(-8)) {
     const errLine = m.text.match(/(?:Error|TypeError|SyntaxError|ReferenceError|Failed):\s*([^\n]{5,160})/);
     if (errLine) errors.push({ summary: errLine[0].trim() });
-    const cmdLine = m.text.match(/\b((?:npm|pnpm|yarn|bun|npx|pytest|python|cargo|go)\s+[a-zA-Z0-9_.:/-]+)/);
-    if (cmdLine && !runInstructions.includes(cmdLine[1])) runInstructions.push(cmdLine[1]);
+    for (const cmd of extractCommandsFromText(m.text)) {
+      if (!runInstructions.includes(cmd)) runInstructions.push(cmd);
+    }
   }
 
   return {
