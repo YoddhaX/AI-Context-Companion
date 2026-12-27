@@ -1038,4 +1038,24 @@ describe('Coding-Aware Handoff (Phase A)', () => {
     const renamed = renameArtifact(artifacts, '2', 'b.ts')
     expect(renamed.map((file) => file.path)).toEqual(['a.ts', 'b.ts'])
   });
+
+  it('preserves leading spaces and tabs in single and multi-file code blocks while skipping empty blocks', () => {
+    const doc = parseHtml(`
+      <div data-message-author-role="assistant">
+        <pre><code class="language-python">    first_call()\n    second_call()</code></pre>
+        <pre><code class="language-python">\tindented_with_tab()\n\tnext_tab()</code></pre>
+        <pre><code class="language-python"># file: a.py\n    alpha_one()\n    alpha_two()\n# file: b.py\n\tbeta_one()\n\tbeta_two()</code></pre>
+        <pre><code class="language-ts">   \n\t  \n   </code></pre>
+      </div>
+    `);
+
+    const { artifacts } = extractCodeArtifacts('chatgpt', doc, 1000);
+    expect(artifacts).toHaveLength(4);
+    expect(artifacts[0].content).toBe('    first_call()\n    second_call()');
+    expect(artifacts[1].content).toBe('\tindented_with_tab()\n\tnext_tab()');
+    expect(artifacts[2].path).toBe('a.py');
+    expect(artifacts[2].content).toBe('    alpha_one()\n    alpha_two()');
+    expect(artifacts[3].path).toBe('b.py');
+    expect(artifacts[3].content).toBe('\tbeta_one()\n\tbeta_two()');
+  });
 });
