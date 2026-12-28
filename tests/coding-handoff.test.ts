@@ -528,9 +528,11 @@ describe('Coding-Aware Handoff (Phase A)', () => {
 
   it('preserves complete executable commands, flags, and multiple lines in heuristic run instructions', () => {
     const makeConv = (texts: string[]) => ({
-      id: 'conv-144',
       provider: 'claude' as const,
       title: 'Test',
+      url: 'https://claude.ai/chat/conv-144',
+      model: null,
+      structured: false,
       messages: texts.map((text, i) => ({
         role: (i % 2 === 0 ? 'user' : 'assistant') as 'user' | 'assistant',
         text,
